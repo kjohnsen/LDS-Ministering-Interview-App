@@ -15,6 +15,9 @@
             <li class="nav-item" role="presentation">
                 <button class="nav-link" id="scheduler-tab" data-bs-toggle="tab" data-bs-target="#scheduler" type="button" role="tab">⏰ Scheduler Settings</button>
             </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="whatsapp-tab" data-bs-toggle="tab" data-bs-target="#whatsapp" type="button" role="tab">💬 WhatsApp Settings</button>
+            </li>
         </ul>
         
         <div class="tab-content">
@@ -653,6 +656,10 @@
             </p>
         </div>
 
+        <!-- WhatsApp Settings Tab -->
+        <div class="tab-pane fade" id="whatsapp" role="tabpanel">
+            {% include '_whatsapp_form.html' %}
+        </div>
 <script>
 // SMS Mode Toggle
 function toggleSMSMode() {
@@ -719,7 +726,8 @@ function activateTabFromHash() {
         const tabMap = {
             'email': 'email-tab',
             'sms': 'sms-tab',
-            'scheduler': 'scheduler-tab'
+            'scheduler': 'scheduler-tab',
+            'whatsapp': 'whatsapp-tab'
         };
 
         const tabId = tabMap[hash];

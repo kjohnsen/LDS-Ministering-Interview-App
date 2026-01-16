@@ -1,0 +1,61 @@
+<div class="card">
+    <div class="card-body">
+        <h5 class="card-title mb-4">WhatsApp Configuration (via Twilio)</h5>
+        <form method="POST" action="{{ url_for('admin.save_system_settings') }}">
+            <input type="hidden" name="config_type" value="whatsapp">
+
+            <div class="form-check form-switch mb-4">
+                <input type="checkbox" class="form-check-input" id="whatsapp_enabled" name="whatsapp_enabled" {% if config.whatsapp_enabled %}checked{% endif %}>
+                <label class="form-check-label" for="whatsapp_enabled">
+                    <strong>Enable WhatsApp Notifications</strong>
+                </label>
+                <p class="text-muted small ms-4 mb-0">
+                    Send notifications via WhatsApp using your Twilio account.
+                </p>
+            </div>
+
+            <div class="mb-3">
+                <label for="whatsapp_phone_number" class="form-label">Twilio WhatsApp Number:</label>
+                <input type="tel" class="form-control" id="whatsapp_phone_number" name="whatsapp_phone_number" value="{{ config.whatsapp_phone_number }}" placeholder="+14155238886">
+                <small class="form-text text-muted">Your Twilio number enabled for WhatsApp.</small>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="twilio_account_sid" class="form-label">Twilio Account SID:</label>
+                    <input type="text" class="form-control" id="twilio_account_sid" name="twilio_account_sid" value="{{ config.twilio_account_sid }}" placeholder="AC...">
+                    <small class="form-text text-muted">Found in your Twilio console.</small>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="twilio_auth_token" class="form-label">Twilio Auth Token:</label>
+                    <input type="password" class="form-control" id="twilio_auth_token" name="twilio_auth_token" placeholder="Leave blank to keep existing">
+                    <small class="form-text text-muted">Found in your Twilio console.</small>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <button type="submit" class="btn btn-primary">💾 Save WhatsApp Settings</button>
+            </div>
+        </form>
+
+        <!-- Test WhatsApp Form -->
+        <div class="card mt-3">
+            <div class="card-body bg-light">
+                <h6 class="card-title">💬 Send Test WhatsApp</h6>
+                <p class="text-muted small mb-3">
+                    Send a test message to verify your WhatsApp configuration.
+                </p>
+                <form method="POST" action="{{ url_for('admin.send_test_whatsapp') }}" class="row g-3">
+                    <div class="col-md-8">
+                        <label for="test_whatsapp_number" class="form-label">Phone Number</label>
+                        <input type="tel" class="form-control" id="test_whatsapp_number" name="test_whatsapp_number" placeholder="+1..." required>
+                        <small class="form-text text-muted">Enter your phone number to receive the test message.</small>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-secondary w-100">💬 Send Test WhatsApp</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

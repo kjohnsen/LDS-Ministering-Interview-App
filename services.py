@@ -12,6 +12,13 @@ sms_config = {
     'from_number': None
 }
 
+# Global WhatsApp client storage
+whatsapp_config = {
+    'enabled': False,
+    'client': None,
+    'from_number': None
+}
+
 
 def apply_email_config():
     """Load email config from database and apply to Flask app config"""
@@ -145,10 +152,59 @@ def apply_sms_config():
     return False
 
 
-def format_sms_message(link, member=None):
+def apply_whatsapp_config():
+    """Load WhatsApp config from database and initialize client"""
+    from models import SystemConfig
+    global whatsapp_config
+
+    try:
+        config = SystemConfig.query.first()
+        if not config or not config.whatsapp_enabled:
+            whatsapp_config['enabled'] = False
+            return False
+
+        decrypted = config.decrypt_fields()
+        account_sid = decrypted.get('twilio_account_sid')
+        auth_token = decrypted.get('twilio_auth_token')
+        from_number = config.whatsapp_phone_number
+
+        if account_sid and auth_token and from_number:
+            from twilio.rest import Client
+            whatsapp_config['client'] = Client(account_sid, auth_token)
+            whatsapp_config['from_number'] = f"whatsapp:{from_number}"
+            whatsapp_config['enabled'] = True
+            return True
+    except Exception as e:
+        print(f"Error loading WhatsApp config: {e}")
+
+    whatsapp_config['enabled'] = False
+    return False
+
+
+def send_whatsapp(to_number, message):
+    """Send WhatsApp message using Twilio client"""
+    global whatsapp_config
+
+    if not whatsapp_config.get('enabled') or not whatsapp_config.get('client'):
+        print("WhatsApp not configured")
+        return False
+
+    try:
+        whatsapp_config['client'].messages.create(
+            body=message,
+            from_=whatsapp_config['from_number'],
+            to=f"whatsapp:{to_number}"
+        )
+        return True
+    except Exception as e:
+        print(f"Error sending WhatsApp: {e}")
+        return False
+
+
+def format_phone_message(link, member=None, channel='SMS'):
     """
-    Format SMS message based on system configuration
-    Returns formatted message string
+    Format SMS or WhatsApp message based on system configuration.
+    Returns formatted message string.
     """
     from models import SystemConfig
 
@@ -163,7 +219,10 @@ def format_sms_message(link, member=None):
 
     # Add do-not-reply warning if using 1-way mode
     if config.sms_mode == 'one_way':
-        message += "Do not reply to this text.\n\n"
+        if channel == 'SMS':
+            message += "Do not reply to this text.\n\n"
+        else:
+            message += "This is an automated message. Do not reply.\n\n"
 
         # Add personal contact if enabled
         if config.sms_contact_enabled and config.sms_contact_name and config.sms_contact_phone:
@@ -335,7 +394,7 @@ Thank you!
                 # Send SMS if enabled
                 if member.can_receive_sms():
                     try:
-                        sms_message = format_sms_message(link, member)
+                        sms_message = format_phone_message(link, member, channel='SMS')
                         if send_sms(member.phone, sms_message):
                             sms_sent += 1
                     except Exception as e:

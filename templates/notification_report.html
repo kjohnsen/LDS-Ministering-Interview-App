@@ -85,6 +85,14 @@
             </div>
         </div>
         <div class="col-md-3">
+            <div class="card text-center bg-success text-white">
+                <div class="card-body">
+                    <h5 class="card-title">WhatsApp Sent</h5>
+                    <p class="display-4">{{ whatsapp_sent_count }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
             <div class="card text-center bg-warning">
                 <div class="card-body">
                     <h5 class="card-title">No Notification</h5>
@@ -129,6 +137,7 @@
                             <th>Phone</th>
                             <th>Email Status</th>
                             <th>SMS Status</th>
+                            <th>WhatsApp Status</th>
                             <th>Has Booking</th>
                             <th>Actions</th>
                         </tr>
@@ -191,6 +200,25 @@
                                             <span class="badge bg-secondary">No Phone</span>
                                         {% elif data.member.no_sms %}
                                             <span class="badge bg-secondary">SMS Disabled</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Not Sent</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <!-- WhatsApp Status -->
+                                    <td>
+                                        {% if data.whatsapp_sent %}
+                                            {% if data.whatsapp_success %}
+                                                <span class="badge bg-success">
+                                                    ✓ Sent {{ data.whatsapp_sent_at.strftime('%m/%d %I:%M %p') }}
+                                                </span>
+                                            {% else %}
+                                                <span class="badge bg-danger" title="{{ data.whatsapp_error }}">
+                                                    ✗ Failed {{ data.whatsapp_sent_at.strftime('%m/%d %I:%M %p') }}
+                                                </span>
+                                            {% endif %}
+                                        {% elif not data.member.phone %}
+                                            <span class="badge bg-secondary">No Phone</span>
                                         {% else %}
                                             <span class="badge bg-secondary">Not Sent</span>
                                         {% endif %}

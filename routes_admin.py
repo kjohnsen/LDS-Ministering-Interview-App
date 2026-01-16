@@ -150,13 +150,16 @@ def notification_report():
                 ).order_by(NotificationLog.sent_at.desc()).all()
                 email_logs = [n for n in notifications if n.method == 'email']
                 sms_logs = [n for n in notifications if n.method == 'sms']
+                whatsapp_logs = [n for n in notifications if n.method == 'whatsapp']
                 email_sent = len(email_logs) > 0
                 sms_sent = len(sms_logs) > 0
+                whatsapp_sent = len(whatsapp_logs) > 0
                 has_booking = member.has_booking_for_quarter(selected_quarter, selected_year)
 
-                # Get the most recent email and SMS log details
+                # Get the most recent log details
                 latest_email = email_logs[0] if email_logs else None
                 latest_sms = sms_logs[0] if sms_logs else None
+                latest_whatsapp = whatsapp_logs[0] if whatsapp_logs else None
 
                 report_data.append({
                     'member': member,
@@ -170,13 +173,18 @@ def notification_report():
                     'sms_success': latest_sms.success if latest_sms else False,
                     'sms_sent_at': latest_sms.sent_at if latest_sms else None,
                     'sms_error': latest_sms.error_message if latest_sms and not latest_sms.success else None,
+                    'whatsapp_sent': whatsapp_sent,
+                    'whatsapp_success': latest_whatsapp.success if latest_whatsapp else False,
+                    'whatsapp_sent_at': latest_whatsapp.sent_at if latest_whatsapp else None,
+                    'whatsapp_error': latest_whatsapp.error_message if latest_whatsapp and not latest_whatsapp.success else None,
                     'has_booking': has_booking
                 })
 
     total_members = len(report_data)
     email_sent_count = sum(1 for m in report_data if m['email_sent'])
     sms_sent_count = sum(1 for m in report_data if m['sms_sent'])
-    no_notification_count = sum(1 for m in report_data if not m['email_sent'] and not m['sms_sent'])
+    whatsapp_sent_count = sum(1 for m in report_data if m['whatsapp_sent'])
+    no_notification_count = sum(1 for m in report_data if not m['email_sent'] and not m['sms_sent'] and not m['whatsapp_sent'])
     has_booking_count = sum(1 for m in report_data if m['has_booking'])
 
     # Get available quarters for dropdown (last 4 quarters)
@@ -196,6 +204,7 @@ def notification_report():
                          total_members=total_members,
                          email_sent_count=email_sent_count,
                          sms_sent_count=sms_sent_count,
+                         whatsapp_sent_count=whatsapp_sent_count,
                          no_notification_count=no_notification_count,
                          has_booking_count=has_booking_count,
                          available_quarters=available_quarters)
@@ -806,6 +815,7 @@ def send_notifications(district_id):
     # Load email and SMS config
     sender_email = services.apply_email_config()
     sms_configured = services.apply_sms_config()
+    whatsapp_configured = services.apply_whatsapp_config()
 
     if not sender_email:
         flash('Email not configured. Please configure email settings before sending notifications.', 'error')
@@ -888,12 +898,14 @@ def send_individual_notification(member_id):
     # Load email and SMS config
     sender_email = services.apply_email_config()
     sms_configured = services.apply_sms_config()
+    whatsapp_configured = services.apply_whatsapp_config()
 
     if not sender_email:
         return {'success': False, 'error': 'Email not configured'}, 400
 
     email_sent = False
     sms_sent = False
+    whatsapp_sent = False
     errors = []
 
     link = url_for('public.schedule', token=member.token, _external=True)
@@ -942,7 +954,7 @@ def send_individual_notification(member_id):
     # Send SMS (only if enabled and configured)
     if sms_configured and member.can_receive_sms():
         try:
-            sms_message = services.format_sms_message(link, member)
+            sms_message = services.format_phone_message(link, member, channel='SMS')
             if services.send_sms(member.phone, sms_message):
                 sms_sent = True
 
@@ -976,13 +988,41 @@ def send_individual_notification(member_id):
                 print(f"Failed to log notification error: {log_error}")
                 db.session.rollback()
 
+    # Send WhatsApp (if enabled and configured)
+    if whatsapp_configured and member.can_receive_whatsapp():
+        try:
+            whatsapp_message = services.format_phone_message(link, member, channel='WhatsApp')
+            if services.send_whatsapp(member.phone, whatsapp_message):
+                whatsapp_sent = True
+                log = NotificationLog(
+                    member_id=member.id, method='whatsapp', quarter=current_quarter,
+                    year=current_year, success=True
+                )
+                db.session.add(log)
+                db.session.commit()
+        except Exception as e:
+            error_msg = str(e)
+            errors.append(f'WhatsApp failed: {error_msg}')
+            try:
+                log = NotificationLog(
+                    member_id=member.id, method='whatsapp', quarter=current_quarter,
+                    year=current_year, success=False, error_message=error_msg
+                )
+                db.session.add(log)
+                db.session.commit()
+            except Exception as log_error:
+                print(f"Failed to log notification error: {log_error}")
+                db.session.rollback()
+
     # Build response
-    if email_sent or sms_sent:
+    if email_sent or sms_sent or whatsapp_sent:
         message_parts = []
         if email_sent:
             message_parts.append('Email sent')
         if sms_sent:
             message_parts.append('SMS sent')
+        if whatsapp_sent:
+            message_parts.append('WhatsApp sent')
         message = ' and '.join(message_parts)
 
         return {'success': True, 'message': message}
@@ -1091,7 +1131,7 @@ def send_all_notifications():
                 # Send SMS (only if enabled and configured)
                 if sms_configured and member.can_receive_sms():
                     try:
-                        sms_message = services.format_sms_message(link, member)
+                        sms_message = services.format_phone_message(link, member, channel='SMS')
                         services.send_sms(member.phone, sms_message)
 
                         # Log successful SMS send
@@ -1119,6 +1159,30 @@ def send_all_notifications():
                             )
                             db.session.add(log)
                             db.session.commit()  # Commit immediately after each log
+                        except Exception as log_error:
+                            print(f"Failed to log notification error: {log_error}")
+                            db.session.rollback()
+
+                # Send WhatsApp (if enabled and configured)
+                if whatsapp_configured and member.can_receive_whatsapp():
+                    try:
+                        whatsapp_message = services.format_phone_message(link, member, channel='WhatsApp')
+                        services.send_whatsapp(member.phone, whatsapp_message)
+                        log = NotificationLog(
+                            member_id=member.id, method='whatsapp', quarter=current_quarter,
+                            year=current_year, success=True
+                        )
+                        db.session.add(log)
+                        db.session.commit()
+                    except Exception as e:
+                        print(f"Failed to send WhatsApp to {member.phone}: {e}")
+                        try:
+                            log = NotificationLog(
+                                member_id=member.id, method='whatsapp', quarter=current_quarter,
+                                year=current_year, success=False, error_message=str(e)
+                            )
+                            db.session.add(log)
+                            db.session.commit()
                         except Exception as log_error:
                             print(f"Failed to log notification error: {log_error}")
                             db.session.rollback()
@@ -1665,6 +1729,8 @@ def system_settings():
             'signalwire_auth_token': '',
             'signalwire_space_url': '',
             'signalwire_phone_number': '',
+            'whatsapp_enabled': False,
+            'whatsapp_phone_number': '',
             'reminder_enabled': True,
             'reminder_day_of_week': 0,
             'reminder_hour': 9,
@@ -1738,6 +1804,14 @@ def save_system_settings():
                 if signalwire_auth_token:
                     config.signalwire_auth_token = signalwire_auth_token
 
+        elif config_type == 'whatsapp':
+            config.whatsapp_enabled = request.form.get('whatsapp_enabled') == 'on'
+            config.whatsapp_phone_number = request.form.get('whatsapp_phone_number', '')
+            config.twilio_account_sid = request.form.get('twilio_account_sid', '')
+            twilio_auth_token = request.form.get('twilio_auth_token', '')
+            if twilio_auth_token:
+                config.twilio_auth_token = twilio_auth_token
+
         elif config_type == 'scheduler':
             config.reminder_enabled = request.form.get('reminder_enabled') == 'on'
             config.reminder_day_of_week = int(request.form.get('reminder_day_of_week', 0))
@@ -1754,6 +1828,8 @@ def save_system_settings():
             services.apply_email_config()
         elif config_type == 'sms':
             services.apply_sms_config()
+        elif config_type == 'whatsapp':
+            services.apply_whatsapp_config()
 
         flash(f'{config_type.capitalize()} settings saved successfully!', 'success')
     except Exception as e:
@@ -1812,7 +1888,7 @@ def send_test_sms():
             return redirect(url_for('admin.system_settings') + '#sms')
 
         test_link = request.url_root + 'schedule/test-token-123'
-        test_message = services.format_sms_message(test_link)
+        test_message = services.format_phone_message(test_link, channel='SMS')
 
         if not services.sms_config.get('provider') or not services.sms_config.get('client'):
             flash('SMS provider not configured properly.', 'error')
@@ -1851,3 +1927,30 @@ def send_test_sms():
 
     return redirect(url_for('admin.system_settings') + '#sms')
 
+
+@admin_bp.route('/settings/test-whatsapp', methods=['POST'])
+@admin_required
+def send_test_whatsapp():
+    """Send a test WhatsApp message"""
+    test_phone = request.form.get('test_whatsapp_number', '').strip()
+    if not test_phone:
+        flash('Please enter a phone number to send the test WhatsApp message.', 'error')
+        return redirect(url_for('admin.system_settings') + '#whatsapp')
+
+    try:
+        if not services.apply_whatsapp_config():
+            flash('WhatsApp not configured. Please enable WhatsApp and set the Twilio number.', 'error')
+            return redirect(url_for('admin.system_settings') + '#whatsapp')
+
+        test_link = request.url_root + 'schedule/test-token-123'
+        test_message = services.format_phone_message(test_link, channel='WhatsApp')
+
+        if services.send_whatsapp(test_phone, test_message):
+            flash(f'Test WhatsApp sent successfully to {test_phone}!', 'success')
+        else:
+            flash('Failed to send test WhatsApp. Check logs for details.', 'error')
+
+    except Exception as e:
+        flash(f'Failed to send test WhatsApp: {str(e)}', 'error')
+
+    return redirect(url_for('admin.system_settings') + '#whatsapp')

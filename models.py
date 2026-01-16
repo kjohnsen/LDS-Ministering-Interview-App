@@ -67,6 +67,12 @@ class SystemConfig(db.Model):
     signalwire_space_url = db.Column(db.String(255))  # e.g., example.signalwire.com
     signalwire_phone_number = db.Column(db.String(20))
 
+    # WhatsApp settings (using Twilio)
+    whatsapp_enabled = db.Column(db.Boolean, default=False)
+    whatsapp_phone_number = db.Column(db.String(20))  # Twilio WhatsApp number
+    twilio_account_sid = db.Column(db.String(255))
+    twilio_auth_token = db.Column(db.Text)
+
     # Automated reminder scheduler settings
     reminder_enabled = db.Column(db.Boolean, nullable=False, default=True)
     reminder_day_of_week = db.Column(db.Integer, nullable=False, default=0)  # 0=Monday, 6=Sunday
@@ -109,6 +115,10 @@ class SystemConfig(db.Model):
             self.signalwire_project_id = EncryptionHelper.encrypt(self.signalwire_project_id)
         if self.signalwire_auth_token:
             self.signalwire_auth_token = EncryptionHelper.encrypt(self.signalwire_auth_token)
+        if self.twilio_account_sid:
+            self.twilio_account_sid = EncryptionHelper.encrypt(self.twilio_account_sid)
+        if self.twilio_auth_token:
+            self.twilio_auth_token = EncryptionHelper.encrypt(self.twilio_auth_token)
 
     def decrypt_fields(self):
         """Decrypt sensitive fields when retrieving"""
@@ -134,6 +144,10 @@ class SystemConfig(db.Model):
             'signalwire_auth_token': EncryptionHelper.decrypt(self.signalwire_auth_token) if self.signalwire_auth_token else '',
             'signalwire_space_url': self.signalwire_space_url,
             'signalwire_phone_number': self.signalwire_phone_number,
+            'whatsapp_enabled': self.whatsapp_enabled,
+            'whatsapp_phone_number': self.whatsapp_phone_number,
+            'twilio_account_sid': EncryptionHelper.decrypt(self.twilio_account_sid) if self.twilio_account_sid else '',
+            'twilio_auth_token': EncryptionHelper.decrypt(self.twilio_auth_token) if self.twilio_auth_token else '',
             'reminder_enabled': self.reminder_enabled,
             'reminder_day_of_week': self.reminder_day_of_week,
             'reminder_hour': self.reminder_hour,
@@ -225,6 +239,10 @@ class Member(db.Model):
         """Check if member can receive SMS (has phone and SMS not disabled)"""
         return bool(self.phone and not self.no_sms)
 
+    def can_receive_whatsapp(self):
+        """Check if member can receive WhatsApp (has phone)"""
+        return bool(self.phone)
+
 
 class InterviewSlot(db.Model):
     """Available interview time slot with capacity"""
@@ -258,7 +276,7 @@ class NotificationLog(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     member_id = db.Column(db.Integer, db.ForeignKey('member.id'), nullable=False)
     member = db.relationship('Member', backref='notifications')
-    method = db.Column(db.String(10), nullable=False)  # 'email' or 'sms'
+    method = db.Column(db.String(10), nullable=False)  # 'email', 'sms', or 'whatsapp'
     sent_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
     quarter = db.Column(db.Integer, nullable=False)
     year = db.Column(db.Integer, nullable=False)

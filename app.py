@@ -3,6 +3,7 @@
 # --- Refactored app.py ---
 import os
 from flask import Flask, render_template, request, redirect, url_for, flash, session, send_file, jsonify
+from flask_babel import Babel, _
 from flask_sqlalchemy import SQLAlchemy
 from flask_mail import Mail, Message
 from flask_user import UserManager, UserMixin, current_user
@@ -41,6 +42,21 @@ from shared import mail, progress_store, progress_lock
 # Create Flask app
 app = Flask(__name__)
 app.config.from_object(app_config['development'])
+
+# i18n
+app.config['LANGUAGES'] = ['en', 'es']
+
+def get_locale():
+    if 'lang' in session:
+        return session['lang']
+    return request.accept_languages.best_match(app.config['LANGUAGES'])
+
+babel = Babel(app, locale_selector=get_locale)
+
+@app.before_request
+def before_request():
+    if 'lang' in request.args:
+        session['lang'] = request.args['lang']
 
 # Ensure instance directory exists for SQLite
 os.makedirs('instance', exist_ok=True)

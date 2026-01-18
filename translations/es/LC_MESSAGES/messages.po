@@ -1,0 +1,133 @@
+# Spanish translations for PROJECT.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the PROJECT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-01-18 13:28+0000\n"
+"PO-Revision-Date: 2026-01-18 13:28+0000\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: es\n"
+"Language-Team: es <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.17.0\n"
+
+#: templates/base.html:5 templates/base.html:199
+msgid "Ministering Interviews"
+msgstr "Entrevistas de Ministración"
+
+#: templates/base.html:209
+msgid "Calendar"
+msgstr "Calendario"
+
+#: templates/base.html:212
+msgid "Manage Districts"
+msgstr "Administrar Distritos"
+
+#: templates/base.html:215
+msgid "Scrape from LCR"
+msgstr "Raspar de LCR"
+
+#: templates/base.html:218
+msgid "Import from CSV"
+msgstr "Importar de CSV"
+
+#: templates/base.html:221 templates/base.html:287
+msgid "Send All Notifications"
+msgstr "Enviar Todas las Notificaciones"
+
+#: templates/base.html:224
+msgid "Notification Report"
+msgstr "Informe de Notificación"
+
+#: templates/base.html:227
+msgid "Manage Users"
+msgstr "Administrar Usuarios"
+
+#: templates/base.html:230
+msgid "Settings"
+msgstr "Configuración"
+
+#: templates/base.html:235
+msgid "Interview Calendar"
+msgstr "Calendario de Entrevistas"
+
+#: templates/base.html:243
+msgid "Language"
+msgstr "Idioma"
+
+#: templates/base.html:246
+msgid "English"
+msgstr "Inglés"
+
+#: templates/base.html:247
+msgid "Spanish"
+msgstr "Español"
+
+#: templates/base.html:256
+msgid "Change Password"
+msgstr "Cambiar Contraseña"
+
+#: templates/base.html:258
+msgid "Logout"
+msgstr "Cerrar Sesión"
+
+#: templates/base.html:291
+msgid ""
+"This will send notifications to ALL members across ALL districts who "
+"haven't booked an interview for the current quarter."
+msgstr "Esto enviará notificaciones a TODOS los miembros de TODOS los distritos que no hayan reservado una entrevista para el trimestre actual."
+
+#: templates/base.html:292
+msgid "The system will:"
+msgstr "El sistema:"
+
+#: templates/base.html:294
+msgid "Check if interview slots are available"
+msgstr "Comprobar si hay cupos de entrevista disponibles"
+
+#: templates/base.html:295
+msgid "Send email to members with valid emails"
+msgstr "Enviar correo electrónico a los miembros con correos electrónicos válidos"
+
+#: templates/base.html:296
+msgid ""
+"Send SMS to members with valid phone numbers (if SMS is configured and "
+"not disabled)"
+msgstr "Enviar SMS a los miembros con números de teléfono válidos (si el SMS está configurado y no está deshabilitado)"
+
+#: templates/base.html:297
+msgid "Skip members who already have bookings"
+msgstr "Omitir miembros que ya tienen reservas"
+
+#: templates/base.html:299
+msgid ""
+"This action cannot be undone. Make sure your email and SMS settings are "
+"configured correctly before proceeding."
+msgstr "Esta acción no se puede deshacer. Asegúrese de que la configuración de su correo electrónico y SMS sea correcta antes de continuar."
+
+#: templates/base.html:302 templates/base.html:322
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: templates/base.html:303
+msgid "Send Notifications"
+msgstr "Enviar Notificaciones"
+
+#: templates/base.html:315
+msgid "Confirm Action"
+msgstr "Confirmar Acción"
+
+#: templates/base.html:319
+msgid "Are you sure you want to proceed?"
+msgstr "¿Estás seguro de que quieres continuar?"
+
+#: templates/base.html:323
+msgid "Confirm"
+msgstr "Confirmar"

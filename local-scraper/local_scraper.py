@@ -44,37 +44,54 @@ def main():
     print("=" * 60)
     print()
 
-    # Prompt for credentials
-    username = input("LCR Username: ")
-    password = getpass.getpass("LCR Password: ")
+    # Check environment variables first
+    env_username = os.environ.get("LCR_USERNAME")
+    env_password = os.environ.get("LCR_PASSWORD")
 
-    if not username or not password:
-        print("Username and password are required.")
-        return
+    if env_username and env_password:
+        print("Using credentials from environment variables.")
+        username = env_username
+        password = env_password
 
-    # Ask about group (Brothers or Sisters)
-    print()
-    print("Which group to scrape?")
-    print("  1. Brothers (Elders Quorum)")
-    print("  2. Sisters (Relief Society)")
-    group_choice = input("Enter 1 or 2 [1]: ").strip()
-    group = "sisters" if group_choice == "2" else "brothers"
+        # Default to brothers and headless in automated mode
+        group = "brothers"
+        show_browser = False
+        print("Running in automated mode: Group=Brothers, Headless=True")
+    else:
+        # Prompt for credentials
+        username = input("LCR Username: ")
+        password = getpass.getpass("LCR Password: ")
 
-    # Ask about browser visibility
-    print()
-    show_browser = input("Show browser window? (y/n) [y]: ").strip().lower()
-    show_browser = show_browser != 'n'  # Default to yes
+        if not username or not password:
+            print("Username and password are required.")
+            return
+
+        # Ask about group (Brothers or Sisters)
+        print()
+        print("Which group to scrape?")
+        print("  1. Brothers (Elders Quorum)")
+        print("  2. Sisters (Relief Society)")
+        group_choice = input("Enter 1 or 2 [1]: ").strip()
+        group = "sisters" if group_choice == "2" else "brothers"
+
+        # Ask about browser visibility
+        print()
+        show_browser = input("Show browser window? (y/n) [y]: ").strip().lower()
+        show_browser = show_browser != 'n'  # Default to yes
 
     print()
     print(f"Starting scraper for {group}...")
     if show_browser:
         print("(Browser window should appear)")
+    else:
+        print("(Running headless)")
     print()
 
     driver = None
     try:
         # Setup driver
-        driver, _ = setup_chrome_driver(headless=not show_browser, debug_mode=False)
+        # Enable debug_mode to save screenshots/source
+        driver, _ = setup_chrome_driver(headless=not show_browser, debug_mode=True)
 
         # Run the scraper
         results = login_to_lcr(

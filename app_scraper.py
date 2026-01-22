@@ -600,7 +600,25 @@ def login_to_lcr(driver, username, password, progress_callback=None, debug_mode=
                     f"✅ Extracted {members} ministering {group_label} from JSON",
                     counts={'districts': districts, 'companionships': companionships, 'members': members}
                 )
-            json_extraction_success = True
+
+            # Only mark as success if we actually extracted something
+            if len(results) > 0:
+                json_extraction_success = True
+            else:
+                if progress_callback:
+                    progress_callback("⚠️ Extracted 0 members from JSON, will fallback to table scraping")
+
+                # Debug: save the JSON data to understand why it's empty
+                print("⚠️  JSON extraction yielded 0 results. Saving JSON for debugging...")
+                try:
+                    with open(f"debug_ministering_data_{group_key}.json", "w") as f:
+                        json.dump(ministering, f, indent=2)
+                    # Also save the whole data object just in case
+                    with open("debug_full_data.json", "w") as f:
+                        json.dump(data, f, indent=2)
+                    print(f"📄 Saved debug JSON files")
+                except Exception as ex:
+                    print(f"❌ Failed to save debug JSON: {ex}")
 
         except Exception as e:
             if progress_callback:
